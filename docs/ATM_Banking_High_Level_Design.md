@@ -12,9 +12,10 @@ Demonstrate local ACID consistency, safe concurrent withdrawals, HTTP idempotenc
 
 ```mermaid
 flowchart TD
-    ATM1[ATM Simulator 1] --> ATM
-    ATM2[ATM Simulator 2] --> ATM
-    ATM3[ATM Simulator 3] --> ATM
+    GUI1[ATM screen /atm/ATM-1] --> WEB
+    GUI2[ATM screen /atm/ATM-2] --> WEB
+    WEB["ATM web app :3000<br/>React, nginx"] -->|"/api/atms"| ATM
+    SIM["ATM simulator<br/>acceptance test"] --> ATM
     ATM["ATM Service :8081<br/>Spring Boot + Spring Modulith"]
     subgraph PG["PostgreSQL :5432, database banking"]
         ADB[("Schema atm<br/>atm, atm_transaction, event_publication")]
@@ -27,13 +28,14 @@ flowchart TD
 
 | **Component**         | **Responsibility**                                                                                                                  |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| ATM web app :3000     | Touch-screen GUI of an ATM, chosen by the URL. Card, PIN, withdrawal, deposit and balance. Generates a UUID once per request.       |
 | ATM simulators        | Authenticate a card, enquire about balance, request a withdrawal or deposit, and poll its result. Generate a UUID once per request. |
 | ATM Service :8081     | REST API; ATM status and transaction lifecycle; durable event publication; asynchronous bank integration and recovery.              |
 | Schema `atm`          | atm, atm_transaction, event_publication. Only the ATM Service's database role can access it.                                        |
 | Bank Service :8080    | Card authentication; account balances; atomic debit/credit; idempotent operation results.                                           |
 | Schema `bank`         | account, card, account_operation. Only the Bank Service's database role can access it.                                              |
 
-Request path: ATM simulators → ATM Service → Bank Service via REST. Each service reads and writes only its own schema; there are no cross-schema joins or shared JPA entities.
+Request path: ATM web app or simulator → ATM Service → Bank Service via REST. Each service reads and writes only its own schema; there are no cross-schema joins or shared JPA entities.
 
 ### Scope and assumptions
 
@@ -93,7 +95,7 @@ Bank operations return structured SUCCESS or REJECTED results (including insuffi
 
 ### Deployment
 
-Root project: bank-service/, atm-service/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; one PostgreSQL engine with a schema and a role per service. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
+Root project: bank-service/, atm-service/, atm-web/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; one PostgreSQL engine with a schema and a role per service. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
 
 ## 4. Transaction boundaries and event workflow
 

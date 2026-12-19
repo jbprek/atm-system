@@ -2,7 +2,8 @@
 
 @~/.claude/shared/spring-microservices.md
 
-ATM banking simulation: `bank-service` (:8080), `atm-service` (:8081) and the `atm-simulator` CLI. The design is in
+ATM banking simulation: `bank-service` (:8080), `atm-service` (:8081), `atm-web` (:3000, the ATM's touch screen) and
+`atm-simulator`, the acceptance test against the running system. The design is in
 `docs/ATM_Banking_High_Level_Design.md`.
 
 ## Where this project differs from the shared rules
@@ -22,11 +23,22 @@ There are no contracts, Avro, inbox or Kafka modules. Each service keeps its own
 - One PostgreSQL database, `banking`, with a role and a schema per service (`bank`, `atm`). The schema is set on the
   connection, so SQL and entities never name one. No service reads the other's schema.
 - Money is `long` euro cents.
+- jMolecules marks every domain type, repository port, event and bounded context; `ArchitectureTests` checks it.
 - A violated domain rule answers 409. A wrong card or PIN is 422 from the Bank (so it is not confused with a bad
   service credential) and 401 from the ATM Service.
 - A timeout is never a rejection: the ATM transaction stays PENDING until the Bank's outcome is known.
 - No database transaction is open during a REST call.
 - PINs never reach logs, events or the ATM database.
+
+## Web app (`atm-web`)
+
+- React with plain JavaScript and Vite. No router, state library or UI kit.
+- `src/atmMachine.js` is the screen flow (a pure reducer), `src/api.js` the only code that calls the ATM Service.
+- One UUID per customer request, reused for every retry. An unknown result is never shown as failed, and never offers a
+  new transaction.
+- The card number is the only text field; everything else is touch buttons.
+- Token and PIN stay in memory.
+- Not a Maven module: `npm test`, and `npm run test:e2e` against Compose.
 
 ## Build
 

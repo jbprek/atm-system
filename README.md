@@ -7,7 +7,8 @@ recovery after failures. See the [design](docs/ATM_Banking_High_Level_Design.md)
 |---|---|---|
 | `bank-service` | accounts, cards, idempotent debits and credits | 8080 |
 | `atm-service` | ATMs, card sessions, transactions and their settlement with the bank | 8081 |
-| `atm-simulator` | command-line client that plays and checks the scenarios | |
+| `atm-web` | the ATM's touch screen: React, served by nginx | 3000 |
+| `atm-simulator` | acceptance test: plays the design's scenarios against the running system and checks the results | |
 
 ## Run
 
@@ -15,10 +16,12 @@ Needs Java 25, Maven and Docker.
 
 ```bash
 mvn package                                   # builds and tests everything
-docker compose up --build --wait              # PostgreSQL and the two services
-java -jar atm-simulator/target/atm-simulator-1.0-SNAPSHOT.jar
+docker compose up --build --wait              # PostgreSQL, the two services and the web app
+java -jar atm-simulator/target/atm-simulator-1.0-SNAPSHOT.jar   # acceptance test
 docker compose down                           # add -v to drop the data
 ```
+
+Then open an ATM: <http://localhost:3000/atm/ATM-1>. The URL decides which one; <http://localhost:3000> lists them.
 
 Swagger UI: <http://localhost:8080/swagger-ui.html> and <http://localhost:8081/swagger-ui.html>.
 
@@ -39,13 +42,24 @@ cannot read the other's. `docker/postgres/init.sql` creates them when the volume
 
 `ATM-1` and `ATM-2` are active, `ATM-3` is in maintenance. The administrator is `admin` / `dev-admin-password`.
 
-## See the recovery
+## Web app
 
 ```bash
-docker compose stop bank-service              # needs a session opened before this
-# submit a withdrawal: 202, and it stays PENDING
-docker compose start bank-service             # it completes within the retry backoff, with one debit
+cd atm-web
+npm install
+npm run dev          # port 3000, needs the ATM Service on 8081; stop the atm-web container first
+npm test             # unit tests
+npm run test:e2e     # in Chrome, against the running system; stops the bank for one test
 ```
+
+The browser only talks to its own server, which forwards `/api/atms` to the ATM Service. Returning the card after three
+wrong PINs is a rule of the screen; the services have no lockout.
+
+## See the recovery
+
+Sign in at an ATM, run `docker compose stop bank-service`, and withdraw. After 30 seconds the screen says that the
+withdrawal is still being processed. Run `docker compose start bank-service` and choose "Check again": it completes
+within the retry backoff, with one debit.
 
 ## Configuration
 
