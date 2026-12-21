@@ -50,7 +50,7 @@ jobs:
             if [ -n "$given" ]; then declare "$(var $repo)=$given"; fi
             name=$(var $repo); echo "$name=${!name}" | tee -a "$GITHUB_ENV"
           done
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
