@@ -16,7 +16,7 @@ Needs Java 25, Maven and Docker.
 
 ```bash
 mvn package                                   # builds and tests everything
-docker compose up --build --wait              # PostgreSQL, the two services and the web app
+docker compose up --build --wait              # two databases, two services and the web app
 java -jar atm-simulator/target/atm-simulator-1.0-SNAPSHOT.jar   # acceptance test
 docker compose down                           # add -v to drop the data
 ```
@@ -25,12 +25,16 @@ Then open an ATM: <http://localhost:3000/atm/ATM-1>. The URL decides which one; 
 
 Swagger UI: <http://localhost:8080/swagger-ui.html> and <http://localhost:8081/swagger-ui.html>.
 
-To run a service from the IDE, start the database with `docker compose up postgres` and use the `dev` profile.
+To run a service from the IDE, start its database with `docker compose up bank-db atm-db` and use the `dev` profile.
 
-### Database
+### Databases
 
-One PostgreSQL with one database, `banking`, on port 5432. Each service has its own role and schema, `bank` and `atm`, and
-cannot read the other's. `docker/postgres/init.sql` creates them when the volume is empty; Flyway creates the tables.
+Each service has its own PostgreSQL engine, and Flyway creates its tables.
+
+| Service | Container | Port | Database, user and password (`dev`) |
+|---|---|---|---|
+| Bank | `bank-db` | 5432 | `bank` |
+| ATM | `atm-db` | 5433 | `atm` |
 
 ### Demo data (`dev` profile only)
 
@@ -63,8 +67,8 @@ within the retry backoff, with one debit.
 
 ## Configuration
 
-The role of each service needs a schema it owns, named `bank` or `atm`. Outside the `dev` profile every setting below is required, and a service does not start without it. Each can also be
-a file in `/run/secrets`, named after the property in `application.yml`.
+Outside the `dev` profile every setting below is required, and a service does not start without it. Each can also be a
+file in `/run/secrets`, named after the property in `application.yml`.
 
 | Service | Variables |
 |---|---|

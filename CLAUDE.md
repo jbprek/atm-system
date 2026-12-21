@@ -20,8 +20,7 @@ There are no contracts, Avro, inbox or Kafka modules. Each service keeps its own
 ## Conventions
 
 - Base packages: `com.foo.banking.bank` and `com.foo.banking.atm`.
-- One PostgreSQL database, `banking`, with a role and a schema per service (`bank`, `atm`). The schema is set on the
-  connection, so SQL and entities never name one. No service reads the other's schema.
+- One PostgreSQL engine per service (`bank-db` :5432, `atm-db` :5433). No service connects to the other's database.
 - Money is `long` euro cents.
 - jMolecules marks every domain type, repository port, event and bounded context; `ArchitectureTests` checks it.
 - A violated domain rule answers 409. A wrong card or PIN is 422 from the Bank (so it is not confused with a bad

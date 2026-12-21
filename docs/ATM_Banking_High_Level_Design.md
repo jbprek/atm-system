@@ -4,7 +4,7 @@ High-level design and executive summary — Version 1.0, 19 December 2026
 
 ## 1. Executive summary
 
-Build two independently deployable Spring Boot services, each with its own schema and database role in a shared PostgreSQL engine. The Bank Service owns account balances and financial operations; the ATM Service owns ATM registration and the transaction workflow. Multiple simulated ATM clients can concurrently use different cards linked to the same account.
+Build two independently deployable Spring Boot services, each with a separate PostgreSQL database. The Bank Service owns account balances and financial operations; the ATM Service owns ATM registration and the transaction workflow. Multiple simulated ATM clients can concurrently use different cards linked to the same account.
 
 Demonstrate local ACID consistency, safe concurrent withdrawals, HTTP idempotency and recovery of a database write followed by a secondary REST call. Spring Modulith’s persistent event publication registry in the ATM Service replaces a custom outbox dispatcher. The Bank Service independently deduplicates all financial operations.
 
@@ -17,13 +17,9 @@ flowchart TD
     WEB["ATM web app :3000<br/>React, nginx"] -->|"/api/atms"| ATM
     SIM["ATM simulator<br/>acceptance test"] --> ATM
     ATM["ATM Service :8081<br/>Spring Boot + Spring Modulith"]
-    subgraph PG["PostgreSQL :5432, database banking"]
-        ADB[("Schema atm<br/>atm, atm_transaction, event_publication")]
-        BDB[("Schema bank<br/>account, card, account_operation")]
-    end
-    ATM --> ADB
+    ATM --> ADB[("ATM PostgreSQL :5433<br/>atm, atm_transaction, event_publication")]
     ATM -->|"REST / Idempotency-Key"| BANK["Bank Service :8080<br/>Spring Boot"]
-    BANK --> BDB
+    BANK --> BDB[("Bank PostgreSQL :5432<br/>account, card, account_operation")]
 ```
 
 | **Component**         | **Responsibility**                                                                                                                  |
@@ -31,11 +27,11 @@ flowchart TD
 | ATM web app :3000     | Touch-screen GUI of an ATM, chosen by the URL. Card, PIN, withdrawal, deposit and balance. Generates a UUID once per request.       |
 | ATM simulators        | Authenticate a card, enquire about balance, request a withdrawal or deposit, and poll its result. Generate a UUID once per request. |
 | ATM Service :8081     | REST API; ATM status and transaction lifecycle; durable event publication; asynchronous bank integration and recovery.              |
-| Schema `atm`          | atm, atm_transaction, event_publication. Only the ATM Service's database role can access it.                                        |
+| ATM PostgreSQL :5433  | atm, atm_transaction, event_publication. Only the ATM Service accesses this database.                                               |
 | Bank Service :8080    | Card authentication; account balances; atomic debit/credit; idempotent operation results.                                           |
-| Schema `bank`         | account, card, account_operation. Only the Bank Service's database role can access it.                                              |
+| Bank PostgreSQL :5432 | account, card, account_operation. Only the Bank Service accesses this database.                                                     |
 
-Request path: ATM web app or simulator → ATM Service → Bank Service via REST. Each service reads and writes only its own schema; there are no cross-schema joins or shared JPA entities.
+Request path: ATM web app or simulator → ATM Service → Bank Service via REST. Each service writes only to its own database; there are no cross-service database joins or shared JPA entities.
 
 ### Scope and assumptions
 
@@ -95,7 +91,7 @@ Bank operations return structured SUCCESS or REJECTED results (including insuffi
 
 ### Deployment
 
-Root project: bank-service/, atm-service/, atm-web/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; one PostgreSQL engine with a schema and a role per service. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
+Root project: bank-service/, atm-service/, atm-web/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; two PostgreSQL instances for local development. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
 
 ## 4. Transaction boundaries and event workflow
 
