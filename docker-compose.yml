@@ -1,4 +1,7 @@
-# Local development only: the dev profile brings default credentials and demo data, so ports are bound to this machine.
+# The whole ATM banking simulation, from the images the module repositories publish to GHCR.
+# Local development and tests only: the dev profile brings default credentials and demo data, so ports are bound to
+# this machine. Choose versions with ATM_BANK_SERVICE_TAG, ATM_PROXY_SERVICE_TAG and ATM_WEB_TAG (default main), or
+# --env-file versions.env. To build from sibling checkouts instead, add -f compose.dev.yml.
 name: atm-services
 
 services:
@@ -30,7 +33,7 @@ services:
       retries: 30
 
   atm-bank-service:
-    build: atm-bank-service
+    image: ghcr.io/jbprek/atm-bank-service:${ATM_BANK_SERVICE_TAG:-main}
     environment:
       SPRING_PROFILES_ACTIVE: dev
       BANK_DB_URL: jdbc:postgresql://bank-db:5432/bank
@@ -46,7 +49,7 @@ services:
 
   # Does not wait for the bank: it accepts transactions without it and settles them later.
   atm-proxy-service:
-    build: atm-proxy-service
+    image: ghcr.io/jbprek/atm-proxy-service:${ATM_PROXY_SERVICE_TAG:-main}
     environment:
       SPRING_PROFILES_ACTIVE: dev
       ATM_DB_URL: jdbc:postgresql://atm-db:5432/atm
@@ -62,7 +65,7 @@ services:
       retries: 30
 
   atm-web:
-    build: atm-web
+    image: ghcr.io/jbprek/atm-web:${ATM_WEB_TAG:-main}
     ports: ["127.0.0.1:3000:8080"]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]

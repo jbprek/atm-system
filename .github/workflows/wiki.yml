@@ -1,0 +1,16 @@
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ['README.md', 'docs/**']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wiki:
+    uses: jbprek/atm-workflows/.github/workflows/wiki-sync.yml@v1
+    with: { home: README.md }
+    permissions:
+      contents: write

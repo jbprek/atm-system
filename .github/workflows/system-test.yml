@@ -1,0 +1,96 @@
+# Runs the whole system from published images and plays the simulator's scenarios against it.
+#   image-published:  a module published an image; that module uses it, the others versions.env
+#   schedule, manual: versions.env, or the versions given
+# This repository needs read access to the four packages (package settings, "Manage Actions access").
+name: System test
+
+on:
+  repository_dispatch:
+    types: [image-published]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      atm-bank-service: { description: Image tag, required: false }
+      atm-proxy-service: { description: Image tag, required: false }
+      atm-web: { description: Image tag, required: false }
+      atm-simulator: { description: Image tag, required: false }
+  pull_request:
+    paths: ['docker-compose.yml', 'versions.env', '.github/workflows/system-test.yml']
+
+permissions: {}
+
+concurrency:
+  group: system-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  system-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Versions
+        env:
+          DISPATCHED: ${{ github.event.client_payload.repository }}
+          DISPATCHED_TAG: ${{ github.event.client_payload.tag }}
+          INPUTS: ${{ toJSON(github.event.inputs) }}
+        run: |
+          set -a; . ./versions.env; set +a
+          var() { echo "$1" | tr 'a-z-' 'A-Z_' | sed 's/$/_TAG/'; }
+          if [ -n "$DISPATCHED" ]; then
+            case "$DISPATCHED" in atm-bank-service|atm-proxy-service|atm-web|atm-simulator) ;; *) echo "Unknown repository $DISPATCHED"; exit 1;; esac
+            [[ "$DISPATCHED_TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Bad tag"; exit 1; }
+            declare "$(var "$DISPATCHED")=$DISPATCHED_TAG"
+          fi
+          for repo in atm-bank-service atm-proxy-service atm-web atm-simulator; do
+            given=$(echo "$INPUTS" | jq -r --arg r "$repo" '.[$r] // empty')
+            if [ -n "$given" ]; then declare "$(var $repo)=$given"; fi
+            name=$(var $repo); echo "$name=${!name}" | tee -a "$GITHUB_ENV"
+          done
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: The system
+        run: docker compose up --wait
+      - name: Simulator
+        run: docker run --rm --network atm-services_default "ghcr.io/jbprek/atm-simulator:${ATM_SIMULATOR_TAG}"
+      - if: always()
+        run: docker compose logs --no-color > system.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-logs
+          path: system.log
+      - if: always()
+        run: docker compose down -v
+
+  # A release that passed becomes part of the set known to work together, through a pull request
+  record-version:
+    needs: system-test
+    if: github.event_name == 'repository_dispatch' && !startsWith(github.event.client_payload.tag, 'sha-') && github.event.client_payload.tag != 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.event.client_payload.repository }}
+          TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          [[ "$TAG" =~ ^[0-9A-Za-z._-]+$ ]] || exit 1
+          name=$(echo "$REPOSITORY" | tr 'a-z-' 'A-Z_')_TAG
+          sed -i "s/^${name}=.*/${name}=${TAG}/" versions.env
+          if git diff --quiet; then echo "versions.env already has $REPOSITORY $TAG"; exit 0; fi
+          branch="versions/$REPOSITORY-$TAG"
+          git switch -c "$branch"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qam "Use $REPOSITORY $TAG"
+          git push -q origin "$branch"
+          gh pr create --title "Use $REPOSITORY $TAG" --body "The system test passed with \`$REPOSITORY\` $TAG."

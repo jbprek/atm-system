@@ -1,0 +1,14 @@
+# Builds the services and the web app from checkouts next to this one (../atm-bank-service, ../atm-proxy-service,
+# ../atm-web) instead of pulling images. Package the services first: ./mvnw package -DskipTests in each.
+#   export COMPOSE_FILE=docker-compose.yml:compose.dev.yml && docker compose up --build --wait
+# (COMPOSE_FILE rather than -f, so the web app's outage test drives the same services)
+services:
+  atm-bank-service:
+    build: ../atm-bank-service
+    image: atm-bank-service:dev
+  atm-proxy-service:
+    build: ../atm-proxy-service
+    image: atm-proxy-service:dev
+  atm-web:
+    build: ../atm-web
+    image: atm-web:dev
