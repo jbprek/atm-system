@@ -10,6 +10,15 @@ recovery after failures. See the [design](docs/ATM_Banking_High_Level_Design.md)
 | `atm-web` | the ATM's touch screen: React, served by nginx | 3000 |
 | `atm-simulator` | acceptance test: plays the design's scenarios against the running system and checks the results | |
 
+## Documentation
+
+| Document | For |
+|---|---|
+| [High-level design](docs/ATM_Banking_High_Level_Design.md) | what the system does and why: consistency, idempotency, recovery |
+| [Bank Service guide](docs/bank-service.md) | its code, API, flows, database, configuration and tests |
+| [ATM Service guide](docs/atm-service.md) | the same, plus settlement, recovery jobs and the stored event |
+| [Web app guide](docs/atm-web.md) | screen flow, source layout, API use, serving and tests |
+
 ## Run
 
 Needs Java 25, Maven and Docker.

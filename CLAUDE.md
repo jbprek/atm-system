@@ -4,7 +4,8 @@
 
 ATM banking simulation: `bank-service` (:8080), `atm-service` (:8081), `atm-web` (:3000, the ATM's touch screen) and
 `atm-simulator`, the acceptance test against the running system. The design is in
-`docs/ATM_Banking_High_Level_Design.md`.
+`docs/ATM_Banking_High_Level_Design.md`. Each component has a developer guide in `docs/` (`bank-service.md`,
+`atm-service.md`, `atm-web.md`): update it in the same change as the code it describes.
 
 ## Where this project differs from the shared rules
 
