@@ -91,7 +91,7 @@ Bank operations return structured SUCCESS or REJECTED results (including insuffi
 
 ### Deployment
 
-Root project: bank-service/, atm-service/, atm-web/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; two PostgreSQL instances for local development. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
+Root project: atm-bank-service/, atm-proxy-service/, atm-web/, atm-simulator/, docker-compose.yml. Use independent Maven builds and migrations; two PostgreSQL instances for local development. Use Spring MVC, Spring Data JPA, Flyway, RestClient and a compatible Spring Boot / Spring Modulith 2.x BOM. Add explicit service authentication and HTTP timeouts.
 
 ## 4. Transaction boundaries and event workflow
 

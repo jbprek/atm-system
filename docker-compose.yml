@@ -29,8 +29,8 @@ services:
       interval: 2s
       retries: 30
 
-  bank-service:
-    build: bank-service
+  atm-bank-service:
+    build: atm-bank-service
     environment:
       SPRING_PROFILES_ACTIVE: dev
       BANK_DB_URL: jdbc:postgresql://bank-db:5432/bank
@@ -45,12 +45,12 @@ services:
       retries: 30
 
   # Does not wait for the bank: it accepts transactions without it and settles them later.
-  atm-service:
-    build: atm-service
+  atm-proxy-service:
+    build: atm-proxy-service
     environment:
       SPRING_PROFILES_ACTIVE: dev
       ATM_DB_URL: jdbc:postgresql://atm-db:5432/atm
-      BANK_URL: http://bank-service:8080
+      BANK_URL: http://atm-bank-service:8080
     ports: ["127.0.0.1:8081:8081"]
     depends_on:
       atm-db:

@@ -5,8 +5,8 @@ recovery after failures. See the [design](docs/ATM_Banking_High_Level_Design.md)
 
 | Module | What | Port |
 |---|---|---|
-| `bank-service` | accounts, cards, idempotent debits and credits | 8080 |
-| `atm-service` | ATMs, card sessions, transactions and their settlement with the bank | 8081 |
+| `atm-bank-service` | accounts, cards, idempotent debits and credits | 8080 |
+| `atm-proxy-service` | ATMs, card sessions, transactions and their settlement with the bank | 8081 |
 | `atm-web` | the ATM's touch screen: React, served by nginx | 3000 |
 | `atm-simulator` | acceptance test: plays the design's scenarios against the running system and checks the results | |
 
@@ -15,8 +15,8 @@ recovery after failures. See the [design](docs/ATM_Banking_High_Level_Design.md)
 | Document | For |
 |---|---|
 | [High-level design](docs/ATM_Banking_High_Level_Design.md) | what the system does and why: consistency, idempotency, recovery |
-| [Bank Service guide](docs/bank-service.md) | its code, API, flows, database, configuration and tests |
-| [ATM Service guide](docs/atm-service.md) | the same, plus settlement, recovery jobs and the stored event |
+| [Bank Service guide](docs/atm-bank-service.md) | its code, API, flows, database, configuration and tests |
+| [ATM Service guide](docs/atm-proxy-service.md) | the same, plus settlement, recovery jobs and the stored event |
 | [Web app guide](docs/atm-web.md) | screen flow, source layout, API use, serving and tests |
 
 ## Run
@@ -70,8 +70,8 @@ wrong PINs is a rule of the screen; the services have no lockout.
 
 ## See the recovery
 
-Sign in at an ATM, run `docker compose stop bank-service`, and withdraw. After 30 seconds the screen says that the
-withdrawal is still being processed. Run `docker compose start bank-service` and choose "Check again": it completes
+Sign in at an ATM, run `docker compose stop atm-bank-service`, and withdraw. After 30 seconds the screen says that the
+withdrawal is still being processed. Run `docker compose start atm-bank-service` and choose "Check again": it completes
 within the retry backoff, with one debit.
 
 ## Configuration
