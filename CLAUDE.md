@@ -42,5 +42,11 @@ There are no contracts, Avro, inbox or Kafka modules. Each service keeps its own
 
 ## Build
 
-`mvn verify` at the root builds everything; each module also builds alone. Tests need Docker (Testcontainers).
-The root pom is an aggregator only: put versions and plugins in the module poms.
+Each module is moving to its own repository, so each is self-contained: its own Maven wrapper (`./mvnw` in the module
+folder), `lombok.config` and parent. Nothing outside a module's folder may be needed to build it. Tests need Docker
+(Testcontainers).
+
+- The version is `${revision}` (default `0.0.0-SNAPSHOT`); CI sets it from the tag with `-Drevision=1.2.0`. Jars are
+  named `target/<module>.jar`, whatever the version.
+- `mvn verify` at the root builds everything locally. The root pom is an aggregator only: put versions and plugins in
+  the module poms.

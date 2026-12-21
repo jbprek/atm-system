@@ -21,12 +21,12 @@ recovery after failures. See the [design](docs/ATM_Banking_High_Level_Design.md)
 
 ## Run
 
-Needs Java 25, Maven and Docker.
+Needs Java 25 and Docker. Maven comes with each module (`./mvnw`).
 
 ```bash
-mvn package                                   # builds and tests everything
+mvn package                                   # builds and tests everything (or ./mvnw package in one module)
 docker compose up --build --wait              # two databases, two services and the web app
-java -jar atm-simulator/target/atm-simulator-1.0-SNAPSHOT.jar   # acceptance test
+java -jar atm-simulator/target/atm-simulator.jar   # acceptance test
 docker compose down                           # add -v to drop the data
 ```
 
